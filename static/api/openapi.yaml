@@ -77,9 +77,8 @@ info:
     added, never silently changed; a breaking change would ship as `/v2` with an
     overlap period.
 
-    **Legacy path:** `/api/collections/Telegram/records` answers like `/v1/records`
-    but is **deprecated and will be switched off on 1 December 2026** — please use
-    `/v1/records`.
+    **Legacy path retired:** the former path `/api/collections/Telegram/records` was
+    switched off on 30 November 2026 and now answers `410 Gone` — use `/v1/records`.
 
     ## MISP feed
 
