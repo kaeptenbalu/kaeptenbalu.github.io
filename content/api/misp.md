@@ -138,7 +138,7 @@ The feed is regenerated **once a day between about 03:00 and 04:00 Europe/Berlin
 | `mboll-telegram:source="vt-sandbox\|telegram-bot-api"` | attribute | How the value was obtained. |
 | `misp-galaxy:malpedia="…"` | sample, event | Malware family — only where the VirusTotal label maps **unambiguously** to a Malpedia family. |
 | `vt-label:"…"` | sample | VirusTotal's suggested label where no unambiguous family exists (often generic AV names). |
-| `investigation:"…"` | sample, event | The sample was tied to a named investigation or public report by a bot, chat or token match — never by malware family alone. |
+| `investigation:"…"` | sample, event | *Deprecated since 2026-12-03, no longer emitted.* Investigations now come as `link` attributes (category *External analysis*, `to_ids` false) pointing to the public report that ties the bot to a case by a bot, chat or token match — never by malware family alone. |
 | `misp-galaxy:mitre-attack-pattern="…"` | event | Only techniques evidenced by the data: Exfiltration Over Web Service (T1567) and Web Service (T1102) always; Bidirectional Communication (T1102.002) if the sample polls commands; Proxy (T1090) if a relay is used. |
 
 ### Detection (`to_ids`)

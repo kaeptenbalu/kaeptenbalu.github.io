@@ -55,7 +55,7 @@ info:
 
     Beware of **shared tokens**: some tokens appear in hundreds of samples across many malware families — builder defaults or leaked tokens used by independent actors. They are valid indicators, but not a basis for attribution (the MISP feed flags them as `shared-suspected`).
 
-    Where an observation has been tied to a **named investigation or public report** by a bot, chat or token match, it carries `investigation_name` / `investigation_url`.
+    Where an observation has been tied to a **public report or investigation** by a bot, chat or token match, the bot carries the report link(s) in `investigation_url` (several links separated by ` | `), and so does every record of that bot. Since 2026-12-03 `investigation_name` is no longer filled.
 
     ## Update schedule
 
@@ -831,16 +831,20 @@ components:
 
         investigation_name:
           type: string
+          deprecated: true
           description: |
-            Label of a named investigation or public report (actor / campaign case)
-            the record has been associated with — either a short slug such as
-            `heavygram-handala-2026` or a report title. Set only where a bot, chat
-            or token match ties the record to that case — never by malware family
-            alone. Empty for most records.
-          example: heavygram-handala-2026
+            Deprecated since 2026-12-03 and always empty. Use `investigation_url`.
+          example: ""
         investigation_url:
           type: string
-          description: URL of the report or blog post behind `investigation_name`, when available.
+          description: |
+            Link(s) to the public report(s) or investigation(s) about the **bot** of
+            this record, separated by ` | ` if there is more than one. Stored per bot
+            (see `/v1/bots`), so every sample of that bot carries it — including
+            samples found later. Set only where a bot, chat or token match ties the
+            bot to that report — never by malware family alone, and never for weekly
+            roundups or IOC dumps. Empty for most records.
+          example: https://www.group-ib.com/blog/heavygram-handala-hack-telegram-c2/
 
         created:
           type: string
@@ -900,6 +904,10 @@ components:
         commands: { type: string, description: "Current slash-commands (getMyCommands).", example: "/start /logs" }
         webhook: { type: string, description: "Current webhook URL; empty = long-polling or removed. Earlier values are in bot-history." }
         menu_webapp_url: { type: string, description: "Current menu-button WebApp URL." }
+        investigation_url:
+          type: string
+          description: Link(s) to public reports or investigations about this bot (bot, chat or token match only), separated by ` | `. Empty for most bots.
+          example: https://www.group-ib.com/blog/heavygram-handala-hack-telegram-c2/
         created:
           type: string
           format: date-time
