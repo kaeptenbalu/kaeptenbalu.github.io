@@ -8,7 +8,7 @@ A read-only REST API providing structured threat intelligence on **Telegram bots
 > **Classification: TLP:AMBER+STRICT.** Use the data **only within your own organization**, on a need-to-know basis, for lawful defensive or research purposes — **no onward sharing**. Keys are personal and must not be shared; access can be revoked at any time, and any unlawful use ends it immediately.
 
 - **→ [API reference](/api/reference/)** — quick start, data model, pivoting, update schedule, endpoints, filter syntax, every field, error codes · [openapi.yaml](/api/openapi.yaml) for code generators, Postman or Insomnia
-- **→ [MISP feed](/api/misp/)** — the same data as MISP events (one per bot), with setup guide, object template and taxonomy
+- **→ [MISP feed](/api/misp/)** — the same data as MISP events (one per bot), with setup guide and object template
 
 ## Requesting access
 

@@ -83,7 +83,7 @@ info:
     ## MISP feed
 
     The same data is available as a MISP feed under `/misp/` with the same key —
-    setup guide, object template and taxonomy: [MISP feed](https://www.mboll.eu/api/misp/).
+    setup guide and object template: [MISP feed](https://www.mboll.eu/api/misp/).
 
 servers:
   - url: https://ti.mboll.eu

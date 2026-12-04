@@ -1,6 +1,6 @@
 ---
 title: "MISP feed"
-description: "Ingest the Telegram threat-intelligence feed into MISP: setup, object template, taxonomy and tags."
+description: "Ingest the Telegram threat-intelligence feed into MISP: setup, object template and tags."
 date: 2026-11-12
 build:
   list: never
@@ -8,7 +8,7 @@ build:
 
 The data of the [Telegram Threat-Intelligence Feed](/api/) is also available as a **MISP feed**: one MISP event per Telegram bot, updated daily. Access uses **the same personal API key** as the REST API.
 
-> **TLP:AMBER+STRICT** applies unchanged — keep the events inside your own organization (see [step 5](#5-add-the-feed)).
+> **TLP:AMBER+STRICT** applies unchanged — keep the events inside your own organization (see [step 4](#4-add-the-feed)).
 
 ## What you get
 
@@ -59,29 +59,15 @@ Then in MISP: **Global Actions → List Object Templates → Update Objects**. `
 
 Without version 3 the events still import, but the new fields are not recognised as part of the template.
 
-### 2. Install the taxonomy (optional)
-
-The feed's own tags (token status, relay type, …) are defined in the taxonomy `mboll-telegram`. **This step is optional:** without it, MISP creates the tags automatically as free tags on import — they work for filtering and searching all the same. Installing the taxonomy adds the descriptions of each tag and makes them available in the tag picker:
-
-```bash
-D=/var/www/MISP/app/files/taxonomies/mboll-telegram
-sudo -u www-data mkdir -p "$D"
-curl -s https://www.mboll.eu/api/misp/mboll-telegram/machinetag.json | sudo -u www-data tee "$D/machinetag.json" >/dev/null
-```
-
-In MISP: **Event Actions → List Taxonomies → Update Taxonomies**, then **enable** `mboll-telegram`.
-
-Download: [mboll-telegram/machinetag.json](/api/misp/mboll-telegram/machinetag.json)
-
-### 3. Update galaxies
+### 2. Update galaxies
 
 **Galaxies → List Galaxies → Update Galaxies** — so malware families (Malpedia) and MITRE ATT&CK techniques appear as galaxy clusters instead of plain tags.
 
-### 4. Get your API key
+### 3. Get your API key
 
 Use the personal key you received for the REST API — there is no separate feed key. Without a valid key the feed answers `403`.
 
-### 5. Add the feed
+### 4. Add the feed
 
 **Sync Actions → List Feeds → Add Feed**:
 
@@ -100,7 +86,7 @@ Use the personal key you received for the REST API — there is no separate feed
 
 Click **Submit**.
 
-### 6. Preview and fetch
+### 5. Preview and fetch
 
 In **Sync Actions → List Feeds**, next to your feed:
 
@@ -109,7 +95,7 @@ In **Sync Actions → List Feeds**, next to your feed:
 
 > **First fetch:** the first fetch downloads the complete feed (one event per bot), and MISP fetches the events one by one, so it takes a while; depending on your background-worker limits (PHP `memory_limit` / `max_execution_time`) the job may stop before the end. Simply **run the fetch again** — already imported events are skipped. Afterwards only changed events are downloaded.
 
-### 7. Fetch daily
+### 6. Fetch daily
 
 The feed is regenerated **once a day between about 03:00 and 04:00 Europe/Berlin** — the exact time depends on how long the daily pipeline runs. It then contains that day's new observations as well as the latest token-liveness and chat checks ([update schedule](/api/reference/#section/Update-schedule)); fetching more than once a day brings nothing new. **Fetch it after 05:00**, e.g. with a cron job on the MISP server:
 
@@ -126,20 +112,32 @@ The feed is regenerated **once a day between about 03:00 and 04:00 Europe/Berlin
 
 ## Tags
 
+Since 2026-12-04 the feed uses **standard MISP tags only**:
+
 | Tag | Where | Meaning |
 |---|---|---|
 | `tlp:amber+strict` | event | Internal use only, no onward sharing. |
 | `PAP:AMBER` | event | Passive use and non-attributable lookups; no interaction with the bots. |
 | `misp:should-not-sync` | event | Do not synchronise to other MISP instances. |
-| `mboll-telegram:token-status="alive\|dead\|unknown"` | — | *Removed since 2026-12-04.* MISP does not remove tags when a feed event is updated, so a changing status piled up as contradictory tags (`alive` and `dead` on the same token). The token status is now in the **comment** of the token attribute and of the Bot API URL (e.g. `token dead (last seen alive 2026-11-19, first seen dead 2026-10-11)`), in the object comment and in the Overview report — all of which MISP updates in place. Token and Bot API URL attributes were re-issued once with new UUIDs; the old ones (with the stale tags) are delivered as deleted. Old `token-status` and `investigation:` tags directly on the **event** cannot be removed by the feed — delete them in your MISP under *List Tags*. |
-| `mboll-telegram:usage="shared-suspected"` | event | Many samples across several families use this token — likely a builder default or leaked token used by independent actors. **Do not attribute on this bot alone.** |
-| `mboll-telegram:indicator-scope="operator-specific\|shared-service"` | URL | Whether a URL belongs to the operator or to a generic service (webhook relays, bot builders). |
-| `mboll-telegram:relay-type="cloudflare-worker"` | relay | The sample reaches the Bot API through a Cloudflare Worker instead of `api.telegram.org`. |
-| `mboll-telegram:source="vt-sandbox\|telegram-bot-api"` | attribute | How the value was obtained. |
 | `misp-galaxy:malpedia="…"` | sample, event | Malware family — only where the VirusTotal label maps **unambiguously** to a Malpedia family. |
-| `vt-label:"…"` | sample | VirusTotal's suggested label where no unambiguous family exists (often generic AV names). |
-| `investigation:"…"` | sample, event | *Deprecated since 2026-12-03, no longer emitted.* Investigations now come as `link` attributes (category *External analysis*, `to_ids` false) pointing to the public report that ties the bot to a case by a bot, chat or token match — never by malware family alone. |
 | `misp-galaxy:mitre-attack-pattern="…"` | event | Only techniques evidenced by the data: Exfiltration Over Web Service (T1567) and Web Service (T1102) always; Bidirectional Communication (T1102.002) if the sample polls commands; Proxy (T1090) if a relay is used. |
+
+Everything that can change over time is in **comments** and in the **Overview report**, which MISP updates in place:
+
+- **Token status** — comment of the token attribute, of the Bot API URL and of the `telegram-bot` object, e.g. `token dead (last seen alive 2026-11-19, first seen dead 2026-10-11)`.
+- **VirusTotal label** — comment of the SHA-256, e.g. `VT label trojan.msil/jalapeno; first seen on VirusTotal 2024-05-02`.
+- **Generic services** (webhook relays, bot builders) — comment of the URL (`generic shared service`) and `to_ids` false.
+- **Relays** — comment `Cloudflare Worker relay, account …`.
+- **Shared / leaked tokens** (one token in many samples across families) — noted in the Overview report: do not attribute on such a bot alone.
+- **Investigations** — `link` attributes (category *External analysis*) to the public report that ties the bot to a case by a bot, chat or token match.
+
+### Removed tags (cleanup in your MISP)
+
+Until 2026-12-04 the feed also used its own tags: `mboll-telegram:*` (`token-status`, `usage`, `indicator-scope`, `relay-type`, `source`), `vt-label:*` and `investigation:*`. MISP does **not** remove tags when a feed event is updated, so changing values piled up (e.g. `token-status="alive"` **and** `"dead"` on the same token).
+
+- **On attributes** the feed cleaned this up itself: every attribute was re-issued once with a new UUID, and the old ones — with their tags — are delivered as **deleted**.
+- **On events** the feed cannot remove tags. Please delete them once in your MISP: **Event Actions → List Tags**, filter for `mboll-telegram:`, `vt-label:` and `investigation:`, and delete those tags. They will not come back.
+- If you installed the `mboll-telegram` taxonomy, you can disable it.
 
 ### Detection (`to_ids`)
 
